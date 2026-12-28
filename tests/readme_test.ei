@@ -1,5 +1,6 @@
-// The examples of README.md, compiled and run: every code block of the README is in this
-// file word for word (between the `// README:` marks).
+// The examples of docs/reference.md, compiled and run: every Eider code block there is in this
+// file word for word (between the `// README:` marks). The programs in README.md use `issue`,
+// `check`, `register` and `login` from here, word for word, with a `main` of their own.
 
 import std.bytes
 import std.time

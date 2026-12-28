@@ -4,7 +4,7 @@
 //! The modules: `auth.jwt` (JWS, JWT, JWK), `auth.password` (password hashing), `auth.oauth`
 //! (the OAuth 2.0 authorization-code client with PKCE), `auth.oidc` (OpenID Connect discovery,
 //! JWKS caching and ID token validation) and `auth.httpfetch` (the HTTP calls through
-//! eider-http's client). README.md says what each one guarantees and what it does not.
+//! eider-http's client). docs/reference.md says what each one guarantees and what it does not.
 
 import std.encoding
 import crypto
