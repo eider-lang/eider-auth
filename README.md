@@ -1,6 +1,6 @@
 # eider-auth
 
-Authentication for [Eider](https://github.com/klxdev/eider-lang) programs (eider-lang issue 121):
+Authentication for [Eider](https://github.com/eider-lang/eider-lang) programs (eider-lang issue 121):
 
 | module | what it is |
 |---|---|
