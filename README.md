@@ -30,7 +30,7 @@ eider.toml:
 ```toml
 [deps.auth]
 git = "https://github.com/klxdev/eider-auth.git"
-version = "0.10.1"
+version = "0.11.0"
 uses = ["clock", "fs", "io", "net", "threads"]     # "io" alone if you use only auth.jwt and auth.password
 
 [deps.crypto]
@@ -38,11 +38,7 @@ toolchain = true
 uses = ["io"]
 ```
 
-eider-auth 0.10.1 needs Eider 0.10.3 or newer: `auth.password` calls `crypto.pbkdf2` and
-`crypto.scrypt`, which the toolchain's crypto package has from 0.10.3 on. eider.toml says so with a
-patch floor, `eider = ">=0.10.3, <0.11"`. Eider 0.10.3 and newer read it; Eider 0.10.0 to 0.10.2 do
-not know the form and refuse the manifest with E0811 ("not a toolchain version or range"). With an
-older toolchain, upgrade it (`eider toolchain install 0.10`) or stay on eider-auth 0.10.0.
+eider-auth 0.11.0 needs an Eider 0.11 toolchain (`eider toolchain install 0.11`).
 This package's own scripts check the toolchain's version and say it in words
 (`scripts/env.sh`).
 
@@ -417,7 +413,7 @@ sh scripts/build.sh                 # fetch the dependencies, check every module
 sh scripts/test.sh                  # and run the tests
 ```
 
-The toolchain (Eider 0.10.3 or newer) is the installed one or an eider-lang checkout (`EIDER_TOOLCHAIN=~/eider-lang`); the
+The toolchain (Eider 0.11) is the installed one or an eider-lang checkout (`EIDER_TOOLCHAIN=~/eider-lang`); the
 dependencies (eider-json, eider-http and what that needs) come from sibling checkouts when they are
 there (`scripts/env.sh`). The programs link the toolchain's crypto backend: AWS-LC by default, or
 `EIDER_CRYPTO=openssl` (with `EIDER_OPENSSL_INCLUDE` when the headers are not installed) for the
