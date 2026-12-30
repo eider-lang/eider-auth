@@ -15,6 +15,7 @@
 //! The client's limits apply (`pool.options()`: 30 s per call, bodies up to 16 MiB). `oauth` and
 //! `oidc` then apply their own, smaller limits to what they parse.
 
+import std.ioerror
 import http
 import http.pool
 import auth.oauth
@@ -22,7 +23,7 @@ import auth.oauth
 /// A `Fetch` over `client`. The error text of a failed call is the client's (it names the
 /// host and the reason, never a header or a body).
 pub fn fetcher(client: pool.Client) -> oauth.Fetch uses net, io, clock, threads {
-    |req: oauth.Request| -> Result[oauth.Response, String] {
+    |req: oauth.Request| -> Result[oauth.Response, ioerror.Error] {
         let mut c = pool.call(req.method, req.url).with_max_redirects(0).with_header("Accept", "application/json".bytes())
         match req.authorization {
             Some(a) => { c = c.with_header("Authorization", a.expose()) }

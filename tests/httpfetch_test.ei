@@ -3,6 +3,7 @@
 // connection looks like. https is the client's business and is tested in eider-http.
 
 import std.bytes
+import std.ioerror
 import std.net
 import std.task
 import http
@@ -45,7 +46,7 @@ fn app() -> http.Handler {
     router.handler(r)
 }
 
-fn show(label: str, r: Result[oauth.Response, String]) uses io {
+fn show(label: str, r: Result[oauth.Response, ioerror.Error]) uses io {
     match r {
         Ok(x) => print("{label}: status {x.status}, type {txt(x.content_type)}\n{txt(x.body)}")
         Err(e) => print("{label}: Err")

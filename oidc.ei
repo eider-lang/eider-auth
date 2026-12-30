@@ -33,6 +33,7 @@
 //! `claims` requests, pairwise subject handling, and aggregated or distributed claims.
 
 import std.bytes
+import std.ioerror
 import crypto
 import json
 import auth
@@ -95,10 +96,10 @@ pub type Metadata = {
     iss_parameter: bool,
 }
 
-fn get_json(fetch: oauth.Fetch, url: List[u8], max: usize) -> Result[List[u8], String] {
+fn get_json(fetch: oauth.Fetch, url: List[u8], max: usize) -> Result[List[u8], ioerror.Error] {
     let r = fetch(oauth.Request("GET", url, None, "", List.new()))?
-    if r.status != 200 { return Err("status {r.status}") }
-    if r.body.len() > max { return Err(String.from("the document is too large")) }
+    if r.status != 200 { return Err(ioerror.new(ioerror.InvalidData, "status {r.status}")) }
+    if r.body.len() > max { return Err(ioerror.new(ioerror.InvalidData, "the document is too large")) }
     Ok(r.body)
 }
 
@@ -196,7 +197,7 @@ pub fn discover(fetch: oauth.Fetch, issuer: List[u8], opt: Options) -> Result[Me
     }
     match get_json(fetch, discovery_url(issuer), opt.max_document) {
         Ok(body) => parse_metadata(issuer, body, opt)
-        Err(e) => Err(Discovery(e))
+        Err(e) => Err(Discovery(e.message))
     }
 }
 
@@ -275,7 +276,7 @@ impl Provider {
         self.fetches += 1
         let body = match get_json(fetch, self.metadata.jwks_uri, self.opt.max_document) {
             Ok(b) => b
-            Err(e) => { return Err(Keys(e)) }
+            Err(e) => { return Err(Keys(e.message)) }
         }
         // symmetric keys are never taken from a provider's set
         match jwt.parse_jwks(body, jwt.jwk_options()) {

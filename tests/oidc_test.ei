@@ -5,6 +5,7 @@
 
 import std.bytes
 import std.encoding
+import std.ioerror
 import crypto
 import json
 import auth
@@ -314,7 +315,7 @@ fn serve(st: Ref[Idp], req: oauth.Request) -> Result[oauth.Response, String] use
 fn new_idp() -> Ref[Idp] { Ref.new(Idp("", "rsa-2026", List.new(), List.new(), 0, 0, 0, List.new(), false)) }
 
 fn fetcher(st: Ref[Idp]) -> oauth.Fetch uses io {
-    |req: oauth.Request| -> Result[oauth.Response, String] { serve(st, req) }
+    |req: oauth.Request| -> Result[oauth.Response, ioerror.Error] { serve(st, req).map_err(ioerror.invalid_input) }
 }
 
 fn set_mode(st: Ref[Idp], mode: str) {

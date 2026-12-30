@@ -3,6 +3,7 @@
 // `check`, `register` and `login` from here, word for word, with a `main` of their own.
 
 import std.bytes
+import std.ioerror
 import std.time
 import crypto
 import http.pool
@@ -134,13 +135,13 @@ fn finish(p: oidc.Provider, fetch: oauth.Fetch, c: oauth.Client, pending: oauth.
 // README: end
 
 // README: httpfetch
-fn real_fetch() -> Result[oauth.Fetch, String] uses fs, net, io, clock, threads {
+fn real_fetch() -> Result[oauth.Fetch, ioerror.Error] uses fs, net, io, clock, threads {
     let web = pool.system()?            // verifies servers against the operating system's CA bundle
     Ok(httpfetch.fetcher(web))
 }
 // README: end
 
-fn no_network(req: oauth.Request) -> Result[oauth.Response, String] { Err(String.from("no network in this test")) }
+fn no_network(req: oauth.Request) -> Result[oauth.Response, ioerror.Error] { Err(ioerror.new(ioerror.Unsupported, "no network in this test")) }
 
 fn main() uses io, clock {
     let key = auth.secret_str("an HMAC key of at least 32 bytes, from a secret store")

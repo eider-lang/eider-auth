@@ -3,6 +3,11 @@
 eider-auth's versions (semver). Before 1.0 the MAJOR.MINOR is the Eider toolchain's it goes
 with (`eider` in eider.toml), the PATCH its own.
 
+## Unreleased
+
+- **Breaking, for Eider 0.12: a request that failed keeps its kind.** `oauth.Fetch` is `fn(Request) -> Result[Response, ioerror.Error]`, and
+  `oauth.Transport` carries that `ioerror.Error` instead of a String: `Err(oauth.Transport(e)) => if e.kind == ioerror.TimedOut { .. }`.
+
 ## 0.11.1
 
 - **New address: `https://github.com/eider-lang/eider-auth.git`** (it was under `klxdev`; eider-lang#314). A package is known by its address, so change

@@ -37,6 +37,7 @@
 
 import std.bytes
 import std.encoding
+import std.ioerror
 import crypto
 import json
 import auth
@@ -80,7 +81,7 @@ impl Show for Response {
 /// description of why there is none. It must not follow redirects (a token request that is
 /// redirected would send the code and the client secret to another URL) and must verify the
 /// server's certificate. `auth.httpfetch.fetcher` gives one over eider-http's client.
-pub type Fetch = fn(Request) -> Result[Response, String]
+pub type Fetch = fn(Request) -> Result[Response, ioerror.Error]
 
 // ---- errors
 
@@ -104,7 +105,7 @@ pub type Error =
     | StateMismatch
     | IssuerMismatch
     | Denied(error: String, description: String)
-    | Transport(why: String)
+    | Transport(why: ioerror.Error)
     | Provider(status: i32, error: String, description: String)
     | BadResponse(why: str)
 
@@ -118,7 +119,7 @@ pub fn error_text(e: Error) -> String {
         StateMismatch => String.from("the state of the authorization response is not this session's")
         IssuerMismatch => String.from("the authorization response names another issuer, or none where one is required")
         Denied(c, d) => if d.len() == 0 { "authorization refused: {c}" } else { "authorization refused: {c} ({d})" }
-        Transport(w) => "request failed: {w}"
+        Transport(e) => "request failed: {e.message}"
         Provider(s, c, d) => if c.len() == 0 { "the token endpoint answered {s} without an OAuth error" } else if d.len() == 0 { "the token endpoint answered {s}: {c}" } else { "the token endpoint answered {s}: {c} ({d})" }
         BadResponse(w) => "bad token response: {w}"
     }
@@ -646,7 +647,7 @@ fn call_token(c: Client, fetch: Fetch, grant: List[Param]) -> Result[Tokens, Err
     check_client(c)?
     match fetch(token_request(c, grant)) {
         Ok(r) => parse_tokens(r)
-        Err(e) => Err(Transport(printable(e.bytes(), 200)))
+        Err(e) => Err(Transport(ioerror.new(e.kind, printable(e.message.bytes(), 200))))
     }
 }
 

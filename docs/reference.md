@@ -266,13 +266,13 @@ fn finish(p: oidc.Provider, fetch: oauth.Fetch, c: oauth.Client, pending: oauth.
 The `fetch` for real use:
 
 ```eider
-fn real_fetch() -> Result[oauth.Fetch, String] uses fs, net, io, clock, threads {
+fn real_fetch() -> Result[oauth.Fetch, ioerror.Error] uses fs, net, io, clock, threads {
     let web = pool.system()?            // verifies servers against the operating system's CA bundle
     Ok(httpfetch.fetcher(web))
 }
 ```
 
-`oauth.Fetch` is `fn(Request) -> Result[Response, String]`: one function is all of HTTP that `oauth`
+`oauth.Fetch` is `fn(Request) -> Result[Response, ioerror.Error]`: one function is all of HTTP that `oauth`
 and `oidc` see, which is how the tests run a whole provider in the test process. Without OpenID
 Connect, `oauth.client(id, redirect_uri, authorization_endpoint, token_endpoint)`,
 `oauth.parse_callback` and `oauth.exchange` do the same flow for a plain OAuth 2.0 server;
