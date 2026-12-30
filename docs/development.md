@@ -5,7 +5,7 @@ sh scripts/build.sh                 # fetch the dependencies, check every module
 sh scripts/test.sh                  # and run the tests
 ```
 
-The toolchain (Eider 0.11) is the installed one or an eider-lang checkout (`EIDER_TOOLCHAIN=~/eider-lang`); the
+The toolchain (Eider 0.12) is the installed one or an eider-lang checkout (`EIDER_TOOLCHAIN=~/eider-lang`); the
 dependencies (eider-json, eider-http and what that needs) come from sibling checkouts when they are
 there (`scripts/env.sh`). The programs link the toolchain's crypto backend: AWS-LC by default, or
 `EIDER_CRYPTO=openssl` (with `EIDER_OPENSSL_INCLUDE` when the headers are not installed) for the
