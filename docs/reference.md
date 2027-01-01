@@ -38,7 +38,7 @@ uses = ["clock", "io", "net", "threads"]
 `auth.password`. A program that imports `http.pool` (as `real_fetch` below does) also adds eider-http, and one
 that imports `crypto` itself adds `[deps.crypto]` with `toolchain = true` and `uses = ["io"]`.
 
-eider-auth 0.12.0 needs an Eider 0.12 toolchain (`eider toolchain install 0.13`).
+eider-auth 0.12.0 needs an Eider 0.12 toolchain (`eider toolchain install 0.14`).
 This package's own scripts check the toolchain's version and say it in words
 (`scripts/env.sh`).
 

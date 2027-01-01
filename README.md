@@ -22,7 +22,7 @@
 
 ```sh
 eider new login && cd login
-eider add auth --git https://github.com/eider-lang/eider-auth.git --version 0.13.0
+eider add auth --git https://github.com/eider-lang/eider-auth.git --version 0.14.0
 ```
 
 It grants auth what the package uses: `clock`, `io`, `net` and `threads`. Then `import auth.jwt` or `import auth.password`.
