@@ -40,7 +40,7 @@ import auth
 import auth.jwt
 import auth.oauth
 
-fn lit(s: str) -> List[u8] { s.bytes() }
+private fn lit(s: str) -> List[u8] { s.bytes() }
 
 /// Why discovery, the key set or an ID token failed.
 /// - `Discovery`: the discovery document could not be fetched or is not usable.
@@ -48,7 +48,7 @@ fn lit(s: str) -> List[u8] { s.bytes() }
 /// - `Flow`: a step of the OAuth flow failed (see `oauth.Error`).
 /// - `Token`: the ID token is not a valid signed token (see `jwt.Error`).
 /// - `IdToken`: the token is validly signed but breaks a rule of section 3.1.3.7.
-pub type Error =
+type Error =
     | Discovery(why: String)
     | Keys(why: String)
     | Flow(e: oauth.Error)
@@ -56,7 +56,7 @@ pub type Error =
     | IdToken(why: str)
 
 /// A description of the error for the log; no secret is in it.
-pub fn error_text(e: Error) -> String {
+fn error_text(e: Error) -> String {
     match e {
         Discovery(w) => "discovery: {w}"
         Keys(w) => "JWK Set: {w}"
@@ -73,10 +73,10 @@ pub fn error_text(e: Error) -> String {
 /// - `allow_http_loopback`: accept `http://localhost`, `http://127.0.0.1` and `http://[::1]`
 ///   for the issuer and its endpoints. For development only.
 /// - `max_document`: the largest discovery document or JWK Set read, in bytes (default 1 MiB).
-pub type Options = { jwks_ttl: i64, jwks_min_refetch: i64, allow_http_loopback: bool, max_document: usize }
+type Options = { jwks_ttl: i64, jwks_min_refetch: i64, allow_http_loopback: bool, max_document: usize }
 
 /// The defaults: one hour, 60 seconds, https only, 1 MiB.
-pub fn options() -> Options { Options(3600, 60, false, 1048576) }
+fn options() -> Options { Options(3600, 60, false, 1048576) }
 
 /// What the discovery document says, as far as this client uses it.
 /// - `id_token_algs`: `id_token_signing_alg_values_supported`, reduced to the algorithms
@@ -85,7 +85,7 @@ pub fn options() -> Options { Options(3600, 60, false, 1048576) }
 ///   Some(false) when the member is there without it, None when the member is absent (the
 ///   challenge is sent either way; a server that ignores it gives no PKCE protection).
 /// - `iss_parameter`: `authorization_response_iss_parameter_supported` (RFC 9207).
-pub type Metadata = {
+type Metadata = {
     issuer: List[u8],
     authorization_endpoint: List[u8],
     token_endpoint: List[u8],
@@ -96,19 +96,19 @@ pub type Metadata = {
     iss_parameter: bool,
 }
 
-fn get_json(fetch: oauth.Fetch, url: List[u8], max: usize) -> Result[List[u8], ioerror.Error] {
+private fn get_json(fetch: oauth.Fetch, url: List[u8], max: usize) -> Result[List[u8], ioerror.Error] {
     let r = fetch(oauth.Request("GET", url, None, "", List.new()))?
     if r.status != 200 { return Err(ioerror.new(ioerror.InvalidData, "status {r.status}")) }
     if r.body.len() > max { return Err(ioerror.new(ioerror.InvalidData, "the document is too large")) }
     Ok(r.body)
 }
 
-fn doc_str(d: json.Doc, k: str) -> Option[List[u8]] {
+private fn doc_str(d: json.Doc, k: str) -> Option[List[u8]] {
     let n = json.field(d, d.root, k)?
     json.as_str(d, n)
 }
 
-fn doc_strs(d: json.Doc, k: str) -> Option[List[List[u8]]] {
+private fn doc_strs(d: json.Doc, k: str) -> Option[List[List[u8]]] {
     let n = json.field(d, d.root, k)?
     if json.kind(d, n) != json.ARRAY { return None }
     let mut out: List[List[u8]] = List.new()
@@ -124,7 +124,7 @@ fn doc_strs(d: json.Doc, k: str) -> Option[List[List[u8]]] {
 
 /// Where the discovery document of `issuer` is (Discovery section 4.1): the issuer, without
 /// a final `/`, followed by `/.well-known/openid-configuration`.
-pub fn discovery_url(issuer: List[u8]) -> List[u8] {
+fn discovery_url(issuer: List[u8]) -> List[u8] {
     let mut u = issuer.copy()
     if u.len() > 0 && u[u.len() - 1] == 47 { let dropped = u.pop() }
     bytes.append(inout u, lit("/.well-known/openid-configuration"))
@@ -135,7 +135,7 @@ pub fn discovery_url(issuer: List[u8]) -> List[u8] {
 /// without repeated names; `issuer` equal to the issuer asked for, byte for byte (Discovery
 /// section 4.3); `authorization_endpoint`, `token_endpoint` and `jwks_uri` present and
 /// https URLs (section 3: REQUIRED members; `token_endpoint` is required for the code flow).
-pub fn parse_metadata(issuer: List[u8], body: List[u8], opt: Options) -> Result[Metadata, Error] {
+fn parse_metadata(issuer: List[u8], body: List[u8], opt: Options) -> Result[Metadata, Error] {
     let d = match json.parse_with(body, json.Limits(opt.max_document as u64, 16, 65536, 4096, false)) {
         Ok(x) => x
         Err(_) => { return Err(Discovery(String.from("the document is not valid JSON or repeats a member name"))) }
@@ -190,7 +190,7 @@ pub fn parse_metadata(issuer: List[u8], body: List[u8], opt: Options) -> Result[
 
 /// Fetches and checks the discovery document of `issuer` (an https URL without query or
 /// fragment, exactly as the provider spells it: `https://accounts.example`).
-pub fn discover(fetch: oauth.Fetch, issuer: List[u8], opt: Options) -> Result[Metadata, Error] {
+fn discover(fetch: oauth.Fetch, issuer: List[u8], opt: Options) -> Result[Metadata, Error] {
     // Discovery section 2 (the issuer): https, no query, no fragment
     if !oauth.endpoint_ok(issuer, opt.allow_http_loopback) || bytes.find_byte(issuer, 63, 0).is_some() {
         return Err(Discovery(String.from("the issuer is not an https URL without query and fragment")))
@@ -220,7 +220,7 @@ pub fn discover(fetch: oauth.Fetch, issuer: List[u8], opt: Options) -> Result[Me
 /// - `max_token_age`: when above 0, an `iat` more than this many seconds ago is refused (step 10).
 /// - `leeway`: clock difference forgiven, in seconds (0 to 300).
 /// - `max_size`: the longest token read (default 16384 bytes).
-pub type IdTokenCheck = {
+type IdTokenCheck = {
     algs: List[jwt.Alg],
     nonce: Option[auth.Secret],
     max_age: Option[i64],
@@ -234,20 +234,20 @@ pub type IdTokenCheck = {
 }
 
 /// RS256 only, no nonce, no further requirements, no leeway.
-pub fn id_token_check() -> IdTokenCheck { IdTokenCheck(List[jwt.RS256], None, None, List.new(), None, None, List.new(), 0, 0, 16384) }
+fn id_token_check() -> IdTokenCheck { IdTokenCheck(List[jwt.RS256], None, None, List.new(), None, None, List.new(), 0, 0, 16384) }
 
 /// The result of a completed login: the tokens of the token response and the validated
 /// claims of its ID token.
-pub type Session = { tokens: oauth.Tokens, id: jwt.Claims }
+type Session = { tokens: oauth.Tokens, id: jwt.Claims }
 
 /// A provider: its metadata and its cached keys. Keep one per issuer for the life of the
 /// program and pass it `inout`; with several tasks, keep it in a `Mutex`.
-pub type Provider = { metadata: Metadata, opt: Options, keys: jwt.KeySet, fetched_at: i64, have_keys: bool, last_attempt: i64, tried: bool, fetches: u64 }
+type Provider = { metadata: Metadata, opt: Options, keys: jwt.KeySet, fetched_at: i64, have_keys: bool, last_attempt: i64, tried: bool, fetches: u64 }
 
 /// A provider with no keys fetched yet.
-pub fn provider(m: Metadata, opt: Options) -> Provider { Provider(m, opt, jwt.keyset(), 0, false, 0, false, 0) }
+fn provider(m: Metadata, opt: Options) -> Provider { Provider(m, opt, jwt.keyset(), 0, false, 0, false, 0) }
 
-fn left_half_hash(a: jwt.Alg, token: List[u8]) -> List[u8] {
+private fn left_half_hash(a: jwt.Alg, token: List[u8]) -> List[u8] {
     let h = match crypto.digest(jwt.alg_hash(a), token) {
         Ok(x) => x
         Err(_) => List.new()
@@ -255,7 +255,7 @@ fn left_half_hash(a: jwt.Alg, token: List[u8]) -> List[u8] {
     auth.b64url(bytes.slice(h, 0, h.len() / 2))
 }
 
-fn contains(xs: List[List[u8]], x: List[u8]) -> bool {
+private fn contains(xs: List[List[u8]], x: List[u8]) -> bool {
     for y in xs {
         if bytes.eq(y, x) { return true }
     }
@@ -475,4 +475,4 @@ impl Provider {
 
 /// The `at_hash` of an access token under the algorithm `a` (Core section 3.1.3.8): for a
 /// provider written with this library, and the tests.
-pub fn at_hash(a: jwt.Alg, access_token: List[u8]) -> List[u8] { left_half_hash(a, access_token) }
+fn at_hash(a: jwt.Alg, access_token: List[u8]) -> List[u8] { left_half_hash(a, access_token) }

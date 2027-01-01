@@ -42,7 +42,7 @@ import crypto
 import json
 import auth
 
-fn lit(s: str) -> List[u8] { s.bytes() }
+private fn lit(s: str) -> List[u8] { s.bytes() }
 
 // ---- the HTTP interface
 
@@ -50,7 +50,7 @@ fn lit(s: str) -> List[u8] { s.bytes() }
 /// endpoint. `authorization` is the whole value of the Authorization header when there is
 /// one; `content_type` is "" for a request without a body. Printing a Request shows the
 /// method and the URL only: the body of a token request holds the code and the secrets.
-pub type Request = { method: str, url: List[u8], authorization: Option[auth.Secret], content_type: str, body: List[u8] }
+type Request = { method: str, url: List[u8], authorization: Option[auth.Secret], content_type: str, body: List[u8] }
 
 impl Show for Request {
     fn show(self, inout out: String) {
@@ -65,7 +65,7 @@ impl Show for Request {
 /// The response to a `Request`: the status, the value of Content-Type ("" when absent) and
 /// the body. Printing a Response shows the status and the length of the body only: the body
 /// of a token response holds the tokens.
-pub type Response = { status: i32, content_type: List[u8], body: List[u8] }
+type Response = { status: i32, content_type: List[u8], body: List[u8] }
 
 impl Show for Response {
     fn show(self, inout out: String) {
@@ -81,7 +81,7 @@ impl Show for Response {
 /// description of why there is none. It must not follow redirects (a token request that is
 /// redirected would send the code and the client secret to another URL) and must verify the
 /// server's certificate. `auth.httpfetch.fetcher` gives one over eider-http's client.
-pub type Fetch = fn(Request) -> Result[Response, ioerror.Error]
+type Fetch = fn(Request) -> Result[Response, ioerror.Error]
 
 // ---- errors
 
@@ -98,7 +98,7 @@ pub type Fetch = fn(Request) -> Result[Response, ioerror.Error]
 /// - `Provider`: the token endpoint answered with an error (RFC 6749 section 5.2), such as
 ///   `invalid_grant`.
 /// - `BadResponse`: the token endpoint's answer is not a token response.
-pub type Error =
+type Error =
     | BadConfig(why: str)
     | NoRandom
     | Malformed(why: str)
@@ -111,7 +111,7 @@ pub type Error =
 
 /// A description of the error for the log. It holds no secret; the provider's own texts are
 /// reduced to printable ASCII.
-pub fn error_text(e: Error) -> String {
+fn error_text(e: Error) -> String {
     match e {
         BadConfig(w) => "client configuration: {w}"
         NoRandom => String.from("the random number generator failed")
@@ -126,7 +126,7 @@ pub fn error_text(e: Error) -> String {
 }
 
 // Text from outside for an error message: printable ASCII only, at most `max` bytes.
-fn printable(b: List[u8], max: usize) -> String {
+private fn printable(b: List[u8], max: usize) -> String {
     let mut out = String.from("")
     for c in b {
         if out.len() >= max { break }
@@ -137,15 +137,15 @@ fn printable(b: List[u8], max: usize) -> String {
 
 // ---- URLs and forms
 
-fn unreserved(c: u8) -> bool {
+private fn unreserved(c: u8) -> bool {
     (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || (c >= 48 && c <= 57) || c == 45 || c == 46 || c == 95 || c == 126
 }
 
-fn hex_digit(v: u8) -> u8 { if v < 10 { 48 + v } else { 55 + v } }
+private fn hex_digit(v: u8) -> u8 { if v < 10 { 48 + v } else { 55 + v } }
 
 /// `s` percent-encoded for a query string or a form body: everything but the unreserved
 /// characters of RFC 3986 section 2.3 becomes %XX.
-pub fn form_encode(s: List[u8]) -> List[u8] {
+fn form_encode(s: List[u8]) -> List[u8] {
     let mut out: List[u8] = List.new()
     for c in s {
         if unreserved(c) {
@@ -159,7 +159,7 @@ pub fn form_encode(s: List[u8]) -> List[u8] {
     out
 }
 
-fn hex_val(c: u8) -> Option[u8] {
+private fn hex_val(c: u8) -> Option[u8] {
     if c >= 48 && c <= 57 { return Some(c - 48) }
     if c >= 65 && c <= 70 { return Some(c - 55) }
     if c >= 97 && c <= 102 { return Some(c - 87) }
@@ -168,7 +168,7 @@ fn hex_val(c: u8) -> Option[u8] {
 
 // application/x-www-form-urlencoded decoding: + is a space, %XX a byte; None when a % is not
 // followed by two hex digits
-fn form_decode(s: List[u8]) -> Option[List[u8]] {
+private fn form_decode(s: List[u8]) -> Option[List[u8]] {
     let mut out: List[u8] = List.new()
     let mut i: usize = 0
     while i < s.len() {
@@ -191,12 +191,12 @@ fn form_decode(s: List[u8]) -> Option[List[u8]] {
 }
 
 /// A name and a value of a query string or a form.
-pub type Param = { name: List[u8], value: List[u8] }
+type Param = { name: List[u8], value: List[u8] }
 
 /// A parameter from two literals.
-pub fn param(name: str, value: str) -> Param { Param(lit(name), lit(value)) }
+fn param(name: str, value: str) -> Param { Param(lit(name), lit(value)) }
 
-fn encode_params(ps: List[Param]) -> List[u8] {
+private fn encode_params(ps: List[Param]) -> List[u8] {
     let mut out: List[u8] = List.new()
     for p in ps {
         if out.len() > 0 { out.push(38) }
@@ -208,7 +208,7 @@ fn encode_params(ps: List[Param]) -> List[u8] {
 }
 
 // The parameters of a query string or form body; None when the encoding is broken.
-fn decode_params(q: List[u8]) -> Option[List[Param]] {
+private fn decode_params(q: List[u8]) -> Option[List[Param]] {
     let mut out: List[Param] = List.new()
     if q.len() == 0 { return Some(out) }
     for pair in bytes.split(q, 38) {
@@ -221,7 +221,7 @@ fn decode_params(q: List[u8]) -> Option[List[Param]] {
     Some(out)
 }
 
-fn lower(b: List[u8]) -> List[u8] {
+private fn lower(b: List[u8]) -> List[u8] {
     let mut out: List[u8] = List.new()
     for c in b {
         if c >= 65 && c <= 90 { out.push(c + 32) } else { out.push(c) }
@@ -233,7 +233,7 @@ fn lower(b: List[u8]) -> List[u8] {
 /// information, no fragment, and no control character, space or non-ASCII byte (RFC 6749
 /// sections 3.1 and 3.2 and 3.1.2: TLS, no fragment). With `allow_http_loopback`, `http` is
 /// accepted for the hosts `localhost`, `127.0.0.1` and `[::1]` (development on one machine).
-pub fn endpoint_ok(url: List[u8], allow_http_loopback: bool) -> bool {
+fn endpoint_ok(url: List[u8], allow_http_loopback: bool) -> bool {
     for c in url {
         if c <= 32 || c >= 127 || c == 35 { return false }
     }
@@ -276,7 +276,7 @@ pub fn endpoint_ok(url: List[u8], allow_http_loopback: bool) -> bool {
 /// `Basic`: HTTP Basic with the client id and secret (`client_secret_basic`); `Post`: both in
 /// the form body (`client_secret_post`); `Public`: no secret, `client_id` in the body (a
 /// public client: PKCE is then what binds the code to this client).
-pub type ClientAuth = | Basic | Post | Public
+type ClientAuth = | Basic | Post | Public
 
 /// A registered client and the authorization server's endpoints.
 /// - `issuer`: when Some, an `iss` parameter in the callback must equal it (RFC 9207).
@@ -284,7 +284,7 @@ pub type ClientAuth = | Basic | Post | Public
 ///   `authorization_response_iss_parameter_supported`).
 /// - `allow_http_loopback`: accept `http://localhost`, `http://127.0.0.1` and `http://[::1]`
 ///   endpoints. For development only.
-pub type Client = {
+type Client = {
     client_id: List[u8],
     client_secret: Option[auth.Secret],
     auth: ClientAuth,
@@ -298,7 +298,7 @@ pub type Client = {
 }
 
 /// A public client (no secret) with no scopes.
-pub fn client(client_id: str, redirect_uri: str, authorization_endpoint: str, token_endpoint: str) -> Client {
+fn client(client_id: str, redirect_uri: str, authorization_endpoint: str, token_endpoint: str) -> Client {
     Client(lit(client_id), None, Public, lit(authorization_endpoint), lit(token_endpoint), lit(redirect_uri), List.new(), None, false, false)
 }
 
@@ -322,7 +322,7 @@ impl Client {
 }
 
 // a scope token (RFC 6749 section 3.3): printable ASCII without space, quote or backslash
-fn scope_ok(s: List[u8]) -> bool {
+private fn scope_ok(s: List[u8]) -> bool {
     if s.len() == 0 { return false }
     for c in s {
         if c < 33 || c > 126 || c == 34 || c == 92 { return false }
@@ -330,7 +330,7 @@ fn scope_ok(s: List[u8]) -> bool {
     true
 }
 
-fn check_client(c: Client) -> Result[(), Error] {
+private fn check_client(c: Client) -> Result[(), Error] {
     if c.client_id.len() == 0 { return Err(BadConfig("the client id is empty")) }
     if !endpoint_ok(c.authorization_endpoint, c.allow_http_loopback) { return Err(BadConfig("the authorization endpoint is not an https URL without fragment")) }
     if !endpoint_ok(c.token_endpoint, c.allow_http_loopback) { return Err(BadConfig("the token endpoint is not an https URL without fragment")) }
@@ -365,23 +365,23 @@ fn check_client(c: Client) -> Result[(), Error] {
 /// - `nonce`: expected in the ID token (OpenID Connect); None when `openid` was not asked for.
 /// - `code_verifier`: sent to the token endpoint (RFC 7636 section 4.5).
 /// - `redirect_uri`: the one of the request, repeated in the token request (RFC 6749 section 4.1.3).
-pub type Pending = { state: auth.Secret, nonce: Option[auth.Secret], code_verifier: auth.Secret, redirect_uri: List[u8] }
+type Pending = { state: auth.Secret, nonce: Option[auth.Secret], code_verifier: auth.Secret, redirect_uri: List[u8] }
 
 /// The URL to send the user's browser to, and what to remember for the callback.
-pub type AuthRequest = { url: List[u8], pending: Pending }
+type AuthRequest = { url: List[u8], pending: Pending }
 
 /// The PKCE challenge of a verifier (RFC 7636 section 4.2):
 /// `BASE64URL(SHA256(ASCII(code_verifier)))`.
-pub fn code_challenge(verifier: auth.Secret) -> List[u8] { auth.b64url(crypto.sha256(verifier.expose())) }
+fn code_challenge(verifier: auth.Secret) -> List[u8] { auth.b64url(crypto.sha256(verifier.expose())) }
 
-fn has_scope(c: Client, name: str) -> bool {
+private fn has_scope(c: Client, name: str) -> bool {
     for s in c.scopes {
         if bytes.eq(s, lit(name)) { return true }
     }
     false
 }
 
-fn reserved(name: List[u8]) -> bool {
+private fn reserved(name: List[u8]) -> bool {
     for r in ["response_type", "client_id", "redirect_uri", "scope", "state", "nonce", "code_challenge", "code_challenge_method", "response_mode", "request", "request_uri"] {
         if bytes.eq(name, lit(r)) { return true }
     }
@@ -394,7 +394,7 @@ fn reserved(name: List[u8]) -> bool {
 /// parameters such as `prompt`, `login_hint`, `max_age` or `acr_values`; the names this
 /// function sets itself, and `response_mode`, `request` and `request_uri`, are refused there
 /// (so `extra` cannot turn the request into another flow).
-pub fn authorization_request(c: Client, extra: List[Param]) -> Result[AuthRequest, Error] uses io {
+fn authorization_request(c: Client, extra: List[Param]) -> Result[AuthRequest, Error] uses io {
     check_client(c)?
     for p in extra {
         if p.name.len() == 0 || reserved(p.name) { return Err(BadConfig("an extra parameter has a name this client sets itself")) }
@@ -423,7 +423,7 @@ pub fn authorization_request(c: Client, extra: List[Param]) -> Result[AuthReques
     Ok(AuthRequest(url, Pending(state, nonce, verifier, c.redirect_uri)))
 }
 
-fn fresh() -> Result[auth.Secret, Error] uses io {
+private fn fresh() -> Result[auth.Secret, Error] uses io {
     match auth.random_token(32) {
         Ok(s) => Ok(s)
         Err(_) => Err(NoRandom)
@@ -432,7 +432,7 @@ fn fresh() -> Result[auth.Secret, Error] uses io {
 
 // ---- the authorization response
 
-fn one(ps: List[Param], name: str) -> Result[Option[List[u8]], Error] {
+private fn one(ps: List[Param], name: str) -> Result[Option[List[u8]], Error] {
     let mut found: Option[List[u8]] = None
     for p in ps {
         if bytes.eq(p.name, lit(name)) {
@@ -452,7 +452,7 @@ fn one(ps: List[Param], name: str) -> Result[Option[List[u8]], Error] {
 /// present when `c.require_iss`); an `error` gives `Denied`; `code` is present and not empty.
 ///
 /// A code is used once: drop `pending` from the session before calling `exchange`.
-pub fn parse_callback(c: Client, pending: Pending, query: List[u8]) -> Result[auth.Secret, Error] {
+fn parse_callback(c: Client, pending: Pending, query: List[u8]) -> Result[auth.Secret, Error] {
     if query.len() > 8192 { return Err(Malformed("the query is longer than 8192 bytes")) }
     let ps = match decode_params(query) {
         Some(x) => x
@@ -498,7 +498,7 @@ pub fn parse_callback(c: Client, pending: Pending, query: List[u8]) -> Result[au
 /// A token response (RFC 6749 section 5.1). `expires_in` is the lifetime of the access token
 /// in seconds when the server gave one. `id_token` is the raw ID token of an OpenID Connect
 /// response; it is not validated here (`auth.oidc` does that).
-pub type Tokens = {
+type Tokens = {
     access_token: auth.Secret,
     token_type: List[u8],
     expires_in: Option[i64],
@@ -507,7 +507,7 @@ pub type Tokens = {
     id_token: Option[auth.Secret],
 }
 
-fn jstr(d: json.Doc, k: str) -> Result[Option[List[u8]], Error] {
+private fn jstr(d: json.Doc, k: str) -> Result[Option[List[u8]], Error] {
     match json.field(d, d.root, k) {
         Some(n) => {
             if json.is_null(d, n) { return Ok(None) }
@@ -520,7 +520,7 @@ fn jstr(d: json.Doc, k: str) -> Result[Option[List[u8]], Error] {
     }
 }
 
-fn media_type(ct: List[u8]) -> List[u8] {
+private fn media_type(ct: List[u8]) -> List[u8] {
     let end = match bytes.find_byte(ct, 59, 0) {
         Some(i) => i
         None => ct.len()
@@ -528,7 +528,7 @@ fn media_type(ct: List[u8]) -> List[u8] {
     lower(bytes.trim(bytes.slice(ct, 0, end)))
 }
 
-fn token_json(r: Response) -> Option[json.Doc] {
+private fn token_json(r: Response) -> Option[json.Doc] {
     if !bytes.eq(media_type(r.content_type), lit("application/json")) { return None }
     match json.parse_with(r.body, json.Limits(1048576, 16, 65536, 256, false)) {
         Ok(d) => { if json.kind(d, d.root) == json.OBJECT { Some(d) } else { None } }
@@ -536,7 +536,7 @@ fn token_json(r: Response) -> Option[json.Doc] {
     }
 }
 
-fn parse_tokens(r: Response) -> Result[Tokens, Error] {
+private fn parse_tokens(r: Response) -> Result[Tokens, Error] {
     if r.status != 200 {
         // RFC 6749 section 5.2: an error response is JSON with `error`; say what the server said
         match token_json(r) {
@@ -615,7 +615,7 @@ fn parse_tokens(r: Response) -> Result[Tokens, Error] {
 }
 
 // The token request: the grant's parameters plus the client's authentication (RFC 6749 section 2.3.1).
-fn token_request(c: Client, grant: List[Param]) -> Request {
+private fn token_request(c: Client, grant: List[Param]) -> Request {
     let mut ps = grant.copy()
     let mut authz: Option[auth.Secret] = None
     match c.auth {
@@ -643,7 +643,7 @@ fn token_request(c: Client, grant: List[Param]) -> Request {
     Request("POST", c.token_endpoint, authz, "application/x-www-form-urlencoded", encode_params(ps))
 }
 
-fn call_token(c: Client, fetch: Fetch, grant: List[Param]) -> Result[Tokens, Error] {
+private fn call_token(c: Client, fetch: Fetch, grant: List[Param]) -> Result[Tokens, Error] {
     check_client(c)?
     match fetch(token_request(c, grant)) {
         Ok(r) => parse_tokens(r)
@@ -654,7 +654,7 @@ fn call_token(c: Client, fetch: Fetch, grant: List[Param]) -> Result[Tokens, Err
 /// Exchanges the authorization code for tokens (RFC 6749 section 4.1.3): a POST to the token
 /// endpoint with `grant_type=authorization_code`, the code, the redirect URI of the request
 /// and the PKCE `code_verifier` (RFC 7636 section 4.5), authenticated as `c.auth` says.
-pub fn exchange(c: Client, fetch: Fetch, code: auth.Secret, pending: Pending) -> Result[Tokens, Error] {
+fn exchange(c: Client, fetch: Fetch, code: auth.Secret, pending: Pending) -> Result[Tokens, Error] {
     let mut ps: List[Param] = List.new()
     ps.push(Param(lit("grant_type"), lit("authorization_code")))
     ps.push(Param(lit("code"), code.expose()))
@@ -667,7 +667,7 @@ pub fn exchange(c: Client, fetch: Fetch, code: auth.Secret, pending: Pending) ->
 /// for a narrower scope than the original grant. The response may carry a new refresh token:
 /// then the old one must be replaced by it (RFC 9700 section 2.2.2, refresh token rotation);
 /// when it carries none, keep using the old one.
-pub fn refresh(c: Client, fetch: Fetch, refresh_token: auth.Secret, scopes: List[List[u8]]) -> Result[Tokens, Error] {
+fn refresh(c: Client, fetch: Fetch, refresh_token: auth.Secret, scopes: List[List[u8]]) -> Result[Tokens, Error] {
     for s in scopes {
         if !scope_ok(s) { return Err(BadConfig("a scope is not a scope token")) }
     }
@@ -681,4 +681,4 @@ pub fn refresh(c: Client, fetch: Fetch, refresh_token: auth.Secret, scopes: List
 /// The parameters of a form body or query string, for a provider written with this module's
 /// types (the tests' fake provider) and for reading a callback by hand. None when a `%` is
 /// not followed by two hex digits.
-pub fn parse_form(body: List[u8]) -> Option[List[Param]] { decode_params(body) }
+fn parse_form(body: List[u8]) -> Option[List[Param]] { decode_params(body) }

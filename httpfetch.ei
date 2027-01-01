@@ -22,7 +22,7 @@ import auth.oauth
 
 /// A `Fetch` over `client`. The error text of a failed call is the client's (it names the
 /// host and the reason, never a header or a body).
-pub fn fetcher(client: pool.Client) -> oauth.Fetch uses net, io, clock, threads {
+fn fetcher(client: pool.Client) -> oauth.Fetch uses net, io, clock, threads {
     |req: oauth.Request| -> Result[oauth.Response, ioerror.Error] {
         let mut c = pool.call(req.method, req.url).with_max_redirects(0).with_header("Accept", "application/json".bytes())
         match req.authorization {

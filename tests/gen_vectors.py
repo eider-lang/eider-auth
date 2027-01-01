@@ -200,4 +200,4 @@ print("// tokens made by the openssl command, and PBKDF2 outputs of Python's has
 print()
 for name, value in items:
     assert '"#' not in value
-    print(f'pub const {name}: str = r#"{value}"#')
+    print(f'const {name}: str = r#"{value}"#')
